@@ -1,0 +1,11 @@
+# Compilados y binarios
+*.exe
+*.o
+*.obj
+
+# Archivos de configuración de VS Code
+.vscode/
+
+# Temporales del sistema
+Thumbs.db
+desktop.ini

@@ -1,0 +1,37 @@
+Sniffer.cpp {
+    Librerías y Directivas
+    <winsock2.h>: Es la API principal de red en Windows (Windows Sockets 2). Proporciona las estructuras, funciones y tipos de datos necesarios para manejar conexiones de red a bajo nivel.
+    <ws2tcpip.h>: Extensión que contiene definiciones adicionales para protocolos de internet modernos (como constantes de IPv4/IPv6 y estructuras avanzadas de sockets).
+    #pragma comment(lib, "ws2_32.lib"): Indica al compilador que enlace la biblioteca dinámica del sistema ws2_32.dll, donde reside el código binario real de la API de red de Windows.
+
+    Desglose del código
+
+    1. Inicialización del Subsistema de Red (WSAStartup)
+    A diferencia de Linux, donde los sockets son manejados directamente por el kernel como si fueran archivos, Windows requiere inicializar manualmente su subsistema de sockets antes de usar cualquier función de red.
+    WSADATA: Estructura donde Windows guarda detalles sobre la versión del controlador de red cargado.
+    MAKEWORD(2, 2): Solicita explícitamente usar la versión 2.2 de Winsock.
+
+    2. Creación del Raw Socket (socket)
+    AF_INET: Define la familia de direcciones para IPv4.
+    SOCK_RAW: Tipo de socket "crudo". Salta las capas tradicionales de transporte del sistema operativo para darte acceso directo a los bytes que componen la cabecera del paquete.
+    IPPROTO_IP: Indica que el socket interceptará todo el tráfico de la capa de red IPv4 (incluyendo TCP, UDP e ICMP).
+
+    3. Enlace a la Interfaz Local (bind)
+    Para que el socket sepa qué interfaz física debe escuchar, se asocia a la máquina local:
+    sockaddr_in local: Estructura que define los parámetros de red locales.
+    INADDR_ANY: Le indica al socket que escuche en todas las tarjetas de red activas de tu equipo (Wi-Fi, cable Ethernet, etc.).
+    htons(0): Asigna el puerto a 0 (el sistema no requiere un puerto específico porque intercepta tráfico a nivel de protocolo IP completo).
+
+    4. Modo Promiscuo (WSAIoctl y SIO_RCVALL)
+    Normalmente, una tarjeta de red descarta los paquetes que no van dirigidos explícitamente a la IP de tu equipo.
+    WSAIoctl: Función de control a bajo nivel para cambiar el comportamiento del driver de red.
+    SIO_RCVALL: Bandera que activa el modo promiscuo en Windows. Ordena al sistema entregarle a tu programa una copia de todos los paquetes IPv4 que pasen por la interfaz, sin filtrar.
+
+    5. Captura y Almacenamiento (buffer y recvfrom)
+    char buffer[65536]: Reserva un bloque contiguo de 64 KB en memoria RAM (el tamaño máximo teórico que puede tener un paquete IPv4 completo).
+    recvfrom(...): Pausa la ejecución del hilo y espera a que el adaptador de red reciba un paquete. Al llegar, copia los bytes crudos directamente dentro de buffer y devuelve la cantidad de bytes leídos.
+
+    6. Liberación de Recursos (closesocket y WSACleanup)
+    closesocket(sock_raw): Cierra el descriptor del socket para liberar el canal en el sistema operativo.
+    WSACleanup(): Descarga la librería Winsock de la memoria y limpia los recursos del sistema.
+}
